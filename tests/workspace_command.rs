@@ -65,3 +65,32 @@ fn native_create_and_clean_preview_keep_private_files_private() {
     assert!(!root.join(".git/wt-workspace-seeds").exists());
     assert!(!root.join(".git/wt-workspace.lock").exists());
 }
+
+#[test]
+#[cfg(any(not(windows), feature = "git-wt"))]
+fn child_stdout_and_failure_reach_the_caller() {
+    let repo = TestRepo::with_initial_commit();
+    let output = companion(&repo)
+        .args(["create", "caller", "--", "git", "branch", "--show-current"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), "caller");
+    let failed = companion(&repo)
+        .args([
+            "create",
+            "failure",
+            "--",
+            "git",
+            "rev-parse",
+            "--verify",
+            "refs/heads/missing",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(failed.status.code(), Some(128));
+}

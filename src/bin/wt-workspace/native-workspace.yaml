@@ -1,0 +1,33 @@
+name: Native workspace
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  workspace:
+    runs-on: self-hosted
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test a disposable native worktree
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $branch = 'ci-' + [guid]::NewGuid().ToString('N')
+          $json = wt-workspace create $branch
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace creation failed' }
+          $workspace = $json | ConvertFrom-Json
+          if ($workspace.backend -ne 'native' -or !$workspace.path) { throw 'Expected a native workspace' }
+          try {
+            git -C $workspace.path status --short --branch
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect workspace' }
+            $head = git -C $workspace.path rev-parse HEAD
+            if ($LASTEXITCODE -ne 0 -or $head -ne (git rev-parse HEAD)) { throw 'Wrong revision' }
+          } finally {
+            git worktree remove -- $workspace.path
+            if ($LASTEXITCODE -ne 0) { throw 'Worktree retained for inspection' }
+            git branch -d -- $branch
+            if ($LASTEXITCODE -ne 0) { throw 'Branch retained for inspection' }
+          }

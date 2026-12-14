@@ -80,3 +80,31 @@ Git directory, so every worktree of that clone shares it.
   holds the build lock, and fails if publishing would exceed the budget.
 - `clean` only deletes verified cache generations; no worktree or running workspace is
   ever removed, and native pruning stays a preview.
+
+## Portable Windows and optional callers
+
+Extract the Windows ZIP into its own directory and put that directory on PATH.
+Keep both executables together. Run git wt workspace create --help to check the
+installation. Git is required; no service, provider, agent or CI account is needed.
+
+With a program after --, stdout belongs to the child and its exit status reaches
+the caller. Workspace metadata goes to stderr before dependency preparation.
+To get JSON on stdout, omit the program and check the exit status before parsing:
+
+    $json = wt-workspace create feature-review
+    if ($LASTEXITCODE -ne 0) { throw 'Workspace creation failed' }
+    $ws = $json | ConvertFrom-Json
+    git -C $ws.path status --short --branch
+
+Only if Orca already tracks that path, a caller can open an OMP terminal there.
+The path selector does not register new directories:
+
+    orca terminal create --worktree "path:$($ws.path)" --command "omp" --json
+
+### Optional CI smoke job
+
+Copy native-workspace.yaml beside this README to the caller repository's
+.github/workflows/ or .gitea/workflows/ directory. Set runs-on to a trusted
+Windows runner label with Git, PowerShell 7 and both executables on its service
+PATH. Trigger manually on trusted revisions only. The job checks HEAD isolation
+and removes its generated clean worktree and merged branch without force.
