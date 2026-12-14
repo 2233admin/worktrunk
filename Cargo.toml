@@ -178,6 +178,11 @@ required-features = ["cli", "git-wt"]
 # don't exist (only `wt__*`). The `check` powerset still compiles this target.
 test = false
 
+[[bin]]
+name = "wt-workspace"
+path = "src/bin/wt-workspace/main.rs"
+required-features = ["cli"]
+
 # The integration suite execs the `wt` binary (needs `cli`) and snapshots its
 # rendered output, which bakes in syntax highlighting (needs
 # `syntax-highlighting`). Declaring both lets `cargo hack test
@@ -194,6 +199,11 @@ required-features = ["cli", "syntax-highlighting"]
 [[test]]
 name = "cancel_background"
 path = "tests/cancel_background.rs"
+
+[[test]]
+name = "workspace_command"
+path = "tests/workspace_command.rs"
+required-features = ["cli", "syntax-highlighting"]
 
 [dependencies]
 anyhow = "1.0.102"
